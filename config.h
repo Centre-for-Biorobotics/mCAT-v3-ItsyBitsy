@@ -7,8 +7,9 @@
   
   // #define LED                       13
   // #define PLACEHOLDER               1
-  #define SERIAL_SPEED              115200      // baud
-  #define ITSYBITSY_CLOCK_FREQ      48000000
+  #define SERIAL_SPEED_USB          115200          // baud
+  #define SERIAL_SPEED_MOTORS       1000000         // baud
+  #define ITSYBITSY_CLOCK_FREQ      48000000        // Hz
 
   // #define LEFT_BEACON 5
   // #define RIGHT_BEACON 4

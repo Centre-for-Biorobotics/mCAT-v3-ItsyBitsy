@@ -14,13 +14,13 @@
   // #define LEFT_BEACON 5
   // #define RIGHT_BEACON 4
   
-  //#define USE_IMU                             // uncomment to use the robot's IMU
-  //#define IMU_I2C_ADDRESS 0x68
+  #define USE_IMU                             // uncomment to use the robot's IMU
+  #define IMU_I2C_ADDRESS 0x68
   
   // pressure sensor settings
+  #define PRESSURE_SENSOR_ADDRESS 0x76
   // #define CALIBRATE_PRESSURE
   // #define AIR_PRESSURE              100400      // Pascals
-  // #define PRESSURE_CS               A1          // chip select pin for pressure sensor
   
   // motor settings
   #define CALIBRATE_MOTORS

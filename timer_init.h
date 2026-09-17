@@ -1,7 +1,7 @@
 #ifndef TIMER_INIT_H
 #define TIMER_INIT_H
 
-#include "Adafruit_ZeroTimer_Library/Adafruit_ZeroTimer.h"
+#include "src/Adafruit_ZeroTimer_Library/Adafruit_ZeroTimer.h"
 #include "config.h"
 
 void TC3_Handler();

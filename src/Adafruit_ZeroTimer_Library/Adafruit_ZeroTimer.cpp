@@ -10,7 +10,7 @@
  *
  * BSD license, all text above must be included in any redistribution
  */
-#include <Adafruit_ZeroTimer.h>
+#include "Adafruit_ZeroTimer.h"
 
 // mostly from asfdoc_sam0_tc_basic_use_case.html
 

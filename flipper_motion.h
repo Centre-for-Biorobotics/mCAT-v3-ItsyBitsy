@@ -2,7 +2,7 @@
 #define FLIPPERMOTION_H
 
 #include <Arduino.h>
-#include "STS3032.h"
+#include "src/STS3032/STS3032.h"
 #include "config.h"
 #include "wiring_private.h"
 

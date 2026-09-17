@@ -39,8 +39,8 @@
   // REAR_RIGHT   1
   // REAR_LEFT    2
   // FRONT_LEFT   3
-  const byte hbridge_i2c_addresses[NUM_OF_MOTORS] = {0x61, 0x60, 0x64, 0x63};
-  const byte feedback_chipselect_pins[NUM_OF_MOTORS] = {7, 10, 9, 8};
+  //const byte hbridge_i2c_addresses[NUM_OF_MOTORS] = {0x61, 0x60, 0x64, 0x63};
+  //const byte feedback_chipselect_pins[NUM_OF_MOTORS] = {7, 10, 9, 8};
   
   // battery measurement settings
   #define BATTERY A5

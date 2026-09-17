@@ -3,16 +3,24 @@
 
 #include <Wire.h>
 #include "config.h"
-#include "SparkFun_BMI270_Arduino_Library.h"
-#include "MS5837.h"
+#include "src/BMI270/src/SparkFun_BMI270_Arduino_Library.h"
+#include "src/MS5837/MS5837.h"
 
-struct imuData;
-struct pressureData;
+// This will be returned by getImuData()
+struct imuData {
+    float accelX, accelY, accelZ;
+    float gyroX, gyroY, gyroZ;
+};
 
-void imu_init();
-void pressure_init();
+// This will be returned by getPressureData()
+struct pressureData {
+    float pressure;
+    float depth;
+};
+
+void imuInit();
+void pressureInit();
 imuData getImuData();
-pressureData getPressureData();
 pressureData getPressureData();
 
 #endif // IMU_PRESSURE_H

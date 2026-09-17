@@ -1,31 +1,5 @@
 #include "spi_com.h"
 
-enum spi_transfer_mode
-{
-  SERCOM_SPI_TRANSFER_MODE_0 = 0,
-  SERCOM_SPI_TRANSFER_MODE_1 = SERCOM_SPI_CTRLA_CPHA,
-  SERCOM_SPI_TRANSFER_MODE_2 = SERCOM_SPI_CTRLA_CPOL,
-  SERCOM_SPI_TRANSFER_MODE_3 = SERCOM_SPI_CTRLA_CPHA | SERCOM_SPI_CTRLA_CPOL,
-};
-
-enum spi_frame_format
-{
-  SERCOM_SPI_FRAME_FORMAT_SPI_FRAME      = SERCOM_SPI_CTRLA_FORM(0),
-  SERCOM_SPI_FRAME_FORMAT_SPI_FRAME_ADDR = SERCOM_SPI_CTRLA_FORM(2),
-};
-
-enum spi_character_size
-{
-  SERCOM_SPI_CHARACTER_SIZE_8BIT = SERCOM_SPI_CTRLB_CHSIZE(0),
-  SERCOM_SPI_CHARACTER_SIZE_9BIT = SERCOM_SPI_CTRLB_CHSIZE(1),
-};
-
-enum spi_data_order
-{
-  SERCOM_SPI_DATA_ORDER_LSB = SERCOM_SPI_CTRLA_DORD,
-  SERCOM_SPI_DATA_ORDER_MSB   = 0,
-};
-
 // TX state counters
 volatile uint8_t data = 0;
 volatile uint8_t dataCount = 52;
@@ -36,7 +10,7 @@ volatile uint8_t rx_buffer[RX_BUFFER_SIZE];
 volatile uint8_t rx_head = 0;
 volatile uint8_t rx_tail = 0;
 
-// Same buffer for sending RX data to master
+// Similar buffer for sending RX data to master
 #define TX_BUFFER_SIZE 64
 volatile uint8_t tx_buffer[TX_BUFFER_SIZE];
 volatile uint8_t tx_head = 0;
@@ -45,20 +19,7 @@ volatile uint8_t tx_tail = 0;
 // Status flags
 volatile bool cs_selected = false;
 
-void SPI_Slave_Setup();
-void OnTransmissionStart();
-
-void setup()
-{
-  Serial.begin(115200);
-  while (!Serial && millis() < 3000); // Wait up to 3s for Serial Monitor
-
-  Serial.println("--- SAMD21 SPI Slave Starting ---");
-  SPI_Slave_Setup();
-  Serial.println("--- Ready! Listening on Pin A2 (CS) ---");
-}
-
-void loop()
+void handleSpiCom()
 {
   // 1. Print CS event notification
   if (cs_selected) {

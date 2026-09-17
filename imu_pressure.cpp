@@ -7,18 +7,6 @@ uint8_t imuAddress = IMU_I2C_ADDRESS; // I2C address for BMI270
 
 bmi2_sens_config config; // configuration struct for BMI270
 
-// This will be returned by getImuData()
-struct imuData {
-    float accelX, accelY, accelZ;
-    float gyroX, gyroY, gyroZ;
-};
-
-// This will be returned by getPressureData()
-struct pressureData {
-    float pressure;
-    float depth;
-};
-
 void imuInit() {
     Wire.begin();
     while(imu.beginI2C(imuAddress, Wire) != BMI2_OK) {
@@ -51,12 +39,18 @@ void imuInit() {
 }
 
 void pressureInit() {
+    
+    
+    
+    
     Wire.begin();
+
+    pressureSensor.setModel(MS5837::MS5837_02BA);
+
+
     while(!pressureSensor.init(Wire)) {
         delay(1000);
     }
-    pressureSensor.setModel(MS5837::MS5837_02BA);
-    pressureSensor.setFluidDensity(997); // kg/m^3 (freshwater: 997, saltwater: 1029)
     Serial.println("Pressure sensor initialized.");
 }
 

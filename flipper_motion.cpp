@@ -24,6 +24,11 @@ void FlipperMotion::stop() {
 }
 
 void FlipperMotion::initialize(byte motor_num) {
+
+    // Turn on 6V motor power
+    pinMode(7, OUTPUT);
+    digitalWrite(7, HIGH);
+
     frequency = 0;
     zero_direction = 0;
     calibrated_zero = calibrated_zeros[motor_num];

@@ -49,6 +49,7 @@ extern volatile bool cs_selected;
 // Function Prototypes
 void SPI_Slave_Setup(void);
 bool send_spi_byte(uint8_t byte);
+void handleSpiCom();
 void OnTransmissionStart(void);
 
 #endif // SPI_COM_H

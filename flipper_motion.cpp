@@ -41,7 +41,7 @@ void FlipperMotion::initialize(byte motor_num) {
     // 1. Initialize Serial2 directly at 1,000,000 Baud
     Serial2.begin(SERIAL_SPEED_MOTORS);
 
-    // 2. Assign multiplexing AFTER Serial2.begin()
+    // 2. Assign multiplexing after Serial2.begin()
     pinPeripheral(10, PIO_SERCOM);
     pinPeripheral(11, PIO_SERCOM);
 

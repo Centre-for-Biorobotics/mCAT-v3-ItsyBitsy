@@ -3,10 +3,31 @@
 
 #include <Arduino.h>
 #include "wiring_private.h"
+#include "imu_pressure.h"
 
 // Buffer configuration sizes
 #define RX_BUFFER_SIZE 64
 #define TX_BUFFER_SIZE 64
+
+// Packet type definitions
+#define TYPE_IMU 0x01
+#define TYPE_PRESSURE 0x02
+#define START_BYTE 0xAA
+
+// This will enable the raspberry to differentiate the data sent
+struct __attribute__((__packed__)) ImuPacket {  
+    uint8_t start = START_BYTE;
+    uint8_t type = TYPE_IMU;
+    imuData payload;
+    uint8_t checksum;
+};
+
+struct __attribute__((__packed__)) PressurePacket {
+    uint8_t start = START_BYTE;
+    uint8_t type  = TYPE_PRESSURE;
+    pressureData payload;
+    uint8_t checksum;
+};
 
 // Configuration Enums
 enum spi_transfer_mode
@@ -51,5 +72,8 @@ void SPI_Slave_Setup(void);
 bool send_spi_byte(uint8_t byte);
 void handleSpiCom();
 void OnTransmissionStart(void);
+uint8_t calcChecksum(const uint8_t* data, size_t len);
+bool sendImuPacket(const imuData& data);
+bool sendPressurePacket(const pressureData& data);
 
 #endif // SPI_COM_H

@@ -5,19 +5,25 @@ volatile uint8_t data = 0;
 volatile uint8_t dataCount = 52;
 
 // Safe volatile ring buffer for passing received RX data to loop()
-#define RX_BUFFER_SIZE 64
 volatile uint8_t rx_buffer[RX_BUFFER_SIZE];
 volatile uint8_t rx_head = 0;
 volatile uint8_t rx_tail = 0;
 
 // Similar buffer for sending RX data to master
-#define TX_BUFFER_SIZE 64
 volatile uint8_t tx_buffer[TX_BUFFER_SIZE];
 volatile uint8_t tx_head = 0;
 volatile uint8_t tx_tail = 0;
 
 // Status flags
 volatile bool cs_selected = false;
+
+uint8_t calcChecksum(const uint8_t* data, size_t len) {
+    uint8_t crc = 0;
+    for (size_t i = 0; i < len; i++) {
+        crc ^= data[i];
+    }
+    return crc;
+}
 
 void handleSpiCom()
 {
@@ -94,6 +100,64 @@ bool send_spi_byte(uint8_t byte) {
   tx_buffer[tx_head] = byte;
   tx_head = next_head;
   return true;
+}
+
+// Serializes and queues an IMU packet into the TX ring buffer
+bool sendImuPacket(const imuData& data) {
+    ImuPacket pkt;
+    pkt.start = START_BYTE;
+    pkt.type = TYPE_IMU;
+    pkt.payload = data;
+    
+    // Calculate CRC over everything except the checksum field itself
+    pkt.checksum = calcChecksum((const uint8_t*)&pkt, sizeof(ImuPacket) - 1);
+
+    // Verify if there is enough space in tx_buffer for the entire packet (27 bytes)
+    uint8_t bytes_in_buffer = (tx_head >= tx_tail) ? 
+                              (tx_head - tx_tail) : 
+                              (TX_BUFFER_SIZE - (tx_tail - tx_head));
+    uint8_t free_space = (TX_BUFFER_SIZE - 1) - bytes_in_buffer;
+
+    if (free_space < sizeof(ImuPacket)) {
+        return false; // Not enough buffer space
+    }
+
+    // Push each byte of the packed struct into tx_buffer
+    const uint8_t* bytePtr = (const uint8_t*)&pkt;
+    for (size_t i = 0; i < sizeof(ImuPacket); i++) {
+        send_spi_byte(bytePtr[i]);
+    }
+
+    return true;
+}
+
+// Serializes and queues a Pressure packet into the TX ring buffer
+bool sendPressurePacket(const pressureData& data) {
+    PressurePacket pkt;
+    pkt.start = START_BYTE;
+    pkt.type = TYPE_PRESSURE;
+    pkt.payload = data;
+
+    // Calculate CRC over everything except the checksum field itself
+    pkt.checksum = calcChecksum((const uint8_t*)&pkt, sizeof(PressurePacket) - 1);
+
+    // Verify buffer space (11 bytes)
+    uint8_t bytes_in_buffer = (tx_head >= tx_tail) ? 
+                              (tx_head - tx_tail) : 
+                              (TX_BUFFER_SIZE - (tx_tail - tx_head));
+    uint8_t free_space = (TX_BUFFER_SIZE - 1) - bytes_in_buffer;
+
+    if (free_space < sizeof(PressurePacket)) {
+        return false; // Not enough buffer space
+    }
+
+    // Push each byte into tx_buffer
+    const uint8_t* bytePtr = (const uint8_t*)&pkt;
+    for (size_t i = 0; i < sizeof(PressurePacket); i++) {
+        send_spi_byte(bytePtr[i]);
+    }
+
+    return true;
 }
 
 void SERCOM4_Handler(void)

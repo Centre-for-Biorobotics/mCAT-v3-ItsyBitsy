@@ -64,6 +64,19 @@ void FlipperMotion::initialize(byte motor_num) {
         servo.torqueOn(id); 
         delay(10);
     }
+    #ifdef SIMULATION
+        servo_position = 0;
+    #else
+        servo_position = reversed_sense * servo_position;
+        Serial.println(motor_num);
+        Serial.print(": ");
+        Serial.println(feedback.position_tick);
+    #endif
+
+    #ifdef CALIBRATE MOTORS
+        calibrated_zero = reversed_sense * servo_position;
+    #endif
+
 }
 
 void FlipperMotion::update() {

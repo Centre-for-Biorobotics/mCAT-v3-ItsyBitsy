@@ -14,17 +14,20 @@ void setup() {
 }
 
 void loop() {
-  handleSpiCom();
+    // 1. Process incoming commands or debug prints
+    handleSpiCom();
 
-  static unsigned long lastTxTime = 0;
-  if (millis() - lastTxTime >= 2000) {
-    lastTxTime = millis();
+    // 2. Example: Send IMU readings
+    imuData currentImu = getImuData();
+    if (!sendImuPacket(currentImu)) {
+        // Handle buffer overflow if necessary
+    }
 
-    send_spi_byte('H');
-    send_spi_byte('E');
-    send_spi_byte('L');
-    send_spi_byte('L');
-    send_spi_byte('O');
-  }
+    // 3. Example: Send Pressure readings
+    pressureData currentPressure = getPressureData();
+    if (!sendPressurePacket(currentPressure)) {
+        // Handle buffer overflow if necessary
+    }
 
+    delay(20); // Adjust according to sampling rate
 }

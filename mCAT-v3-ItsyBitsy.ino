@@ -9,7 +9,8 @@
 
 void setup() {
   SPI_Slave_Setup();
-  
+  imuInit();
+  pressureInit();
 
 }
 
@@ -22,12 +23,13 @@ void loop() {
     if (!sendImuPacket(currentImu)) {
         // Handle buffer overflow if necessary
     }
+    Serial.println(currentImu.accelX);
 
     // 3. Example: Send Pressure readings
     pressureData currentPressure = getPressureData();
     if (!sendPressurePacket(currentPressure)) {
         // Handle buffer overflow if necessary
     }
-
-    delay(20); // Adjust according to sampling rate
+    Serial.println(currentPressure.pressure);
+    delay(50); // Adjust according to sampling rate
 }

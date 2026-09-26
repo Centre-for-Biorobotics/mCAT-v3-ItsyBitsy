@@ -38,9 +38,9 @@ void handleSpiCom()
     uint8_t rx_byte = rx_buffer[rx_tail];
     rx_tail = (rx_tail + 1) % RX_BUFFER_SIZE;
 
-    Serial.print("Received: 0x");
+    //Serial.print("Received: 0x");
     if (rx_byte < 0x10) Serial.print("0");
-    Serial.print(rx_byte, HEX);
+    //Serial.print(rx_byte, HEX);
     
     // Print ASCII character if printable
     if (rx_byte >= 32 && rx_byte <= 126) {
@@ -97,6 +97,11 @@ bool send_spi_byte(uint8_t byte) {
   if (next_head == tx_tail) {
     return false; // Buffer full
   }
+
+  if (tx_head == tx_tail && SERCOM4->SPI.INTFLAG.bit.DRE) {
+    SERCOM4->SPI.DATA.reg = byte;
+  }
+
   tx_buffer[tx_head] = byte;
   tx_head = next_head;
   return true;

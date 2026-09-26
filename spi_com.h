@@ -6,8 +6,8 @@
 #include "imu_pressure.h"
 
 // Buffer configuration sizes
-#define RX_BUFFER_SIZE 64
-#define TX_BUFFER_SIZE 64
+#define RX_BUFFER_SIZE 128
+#define TX_BUFFER_SIZE 128
 
 // Packet type definitions
 #define TYPE_IMU 0x01

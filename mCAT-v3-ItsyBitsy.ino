@@ -7,29 +7,169 @@
 #include "spi_com.h"
 #include <Wire.h>
 
+FlipperMotion motor[NUM_OF_MOTORS];
+
+MS5837 pressureSensor;
+
+volatile bool ledState = LOW;
+volatile bool wait = 0;
+int mainLoopCounter = 0;
+volatile byte commsOkFlag = 10; // for stopping motors' motion when serial communication with ROS2 has stopped
+
+int8_t desX = 0;
+int8_t desZ = 0;
+int8_t desYaw = 0;
+
+int8_t depthCm = 0;
+
+float motorAmp[4];
+float motorZd[4];
+
+void initMotorValues() {
+    // give kinematic values to the motors. Will work with simulation and real robot.
+    for (int motorNum = 0; motorNum < NUM_OF_MOTORS; motorNum++) {
+        // fill out kinematic parameter values in 'motor' object for each fin
+        motor[motorNum].frequency = 1.0; 
+        motor[motorNum].zeroDirection = 2 * 1.57 / RADIANS_PER_TICK;
+        motor[motorNum].amplitude = 1.0 / RADIANS_PER_TICK;
+        motor[motorNum].phaseOffset = 0;
+    }
+}
+
+void updateFlippers() {
+    static const float PhaseOffsets[NUM_OF_MOTORS] = {M_PI, 0.0, 0.0, M_PI};
+
+    for (int motorNum = 0; motorNum < NUM_OF_MOTORS; motorNum++) {
+
+        motor[motorNum].frequency = 1.3;
+        motor[motorNum].phaseOffset = PhaseOffsets[motorNum] / RADIANS_PER_TICK;
+
+        // load values sent from ROS
+        motor[motorNum].amplitude = motorAmp[motorNum] / RADIANS_PER_TICK;
+        motor[motorNum].zeroDirection = motorZd[motorNum] / RADIANS_PER_TICK;
+    }
+
+    for (int motorNum = 0; motorNum < NUM_OF_MOTORS; motorNum++) {
+        motor[motorNum].update();
+    }
+}
+
+void motorsInit() {
+    for (int motorNum = 0; motorNum < NUM_OF_MOTORS; motorNum++) {
+        motor[motorNum].initialize(motorNum);
+    }
+}
+
+void stopFlippers() {
+    // if no incomming packets from ros (or no valid ones), stop motors oscillation
+    for (int motorNum = 0; motorNum < NUM_OF_MOTORS; motorNum++) {
+        // fill out kinematic parameter values in 'motor' object for each fin
+        motorAmp[motorNum] = 0.0;
+        motorZd[motorNum] = 0.0;
+    }
+}
+
+int batteryLevel = 700; // start with full battery
+int numLowBatWarnings = 0;
+bool batteryLow = false;
+
+void checkBattery() {
+    batteryLevel = analogRead(BATTERY);
+    // batterylevel = int(float(batterylevel) * 0.975 + float(analogRead(BATTERY)) * 0.025);
+    if (batteryLevel < LOW_BATTERY_LEVEL) {
+        numLowBatWarnings ++;
+    }
+    else {
+        numLowBatWarnings = 0;
+    }
+    if (numLowBatWarnings >= BATTERY_ALARM_DELAY * BATTERY_READ_FREQ) {
+        batteryLow = true;
+    }
+}
+
 void setup() {
-  SPI_Slave_Setup();
-  imuInit();
-  pressureInit();
+
+    initLoopTiming();
+  
+    pinMode(LED_LOWBAT, OUTPUT);
+  
+    Serial.begin(SERIAL_SPEED_USB);
+
+    Serial.println("Initializing motors..");
+    motorsInit();
+    Serial.println("Motors ready");
+    // initMotorValues();
+
+    Serial.println("Starting SPI communication..");
+    SPI_Slave_Setup();
+    Serial.println("SPI initialized");
+
+    Serial.println("Initializing IMU..");
+    imuInit();
+    Serial.println("IMU initialized");
+
+    Serial.println("Initializing pressure sensor..");
+    pressureInit();
+    Serial.println("Pressure sensor initialized");
 
 }
 
 void loop() {
-    // 1. Process incoming commands or debug prints
-    handleSpiCom();
 
-    // 2. Example: Send IMU readings
-    imuData currentImu = getImuData();
-    if (!sendImuPacket(currentImu)) {
-        // Handle buffer overflow if necessary
-    }
-    Serial.println(currentImu.accelX);
+    wait = 1;
 
-    // 3. Example: Send Pressure readings
-    pressureData currentPressure = getPressureData();
-    if (!sendPressurePacket(currentPressure)) {
-        // Handle buffer overflow if necessary
+    mainLoopCounter++;
+
+    commsOkFlag -= 1;
+    if (commsOkFlag == 0) {
+        stopFlippers();
     }
-    Serial.println(currentPressure.pressure);
-    delay(50); // Adjust according to sampling rate
+
+    if (mainLoopCounter % (MAIN_LOOP_FREQ / MOTOR_LOOP_FREQ) == 0) {
+        // these will run every 10 times the main_loop_counter gets updated, ie every 100msec
+        // navigate(des_x, des_z, des_yaw);
+        // navigate();
+        updateFlippers();    
+    }
+
+    if (mainLoopCounter % (MAIN_LOOP_FREQ / BATTERY_READ_FREQ) == 0) {
+        checkBattery();
+    }
+
+    if (mainLoopCounter % (MAIN_LOOP_FREQ / PRESSURE_READ_FREQ) == 0) {
+        pressureData currentPressure = getPressureData();
+        int staticOffset = -0.103; // static offset in meters
+        int depthM = currentPressure.depth - staticOffset; // depth in meters
+        // Serial.print("Depth: "); Serial.print(depthM, 3); Serial.println(" m | ");
+
+        // convert from m to cm and clamp to [0, 127]
+        if (depthM < 0) depthCm = 0;
+        else if (depthM > 1.27) depthCm = 127;
+        else depthCm = static_cast<int>(depthM * 100);
+
+        float pressure = currentPressure.pressure; // in mBar
+        // Serial.print("Pressure: "); Serial.print(pressure, 3); Serial.println(" mBar | ");
+    }
+
+    if (mainLoopCounter % (MAIN_LOOP_FREQ / ROS_PUBLISH_FREQ) == 0) {
+        imuData currentImu = getImuData();
+        pressureData currentPressure = getPressureData();
+        handleSpiCom();
+        if (!sendImuPacket(currentImu)) {
+            Serial.println("Error sending IMU packet..");
+        }
+        if (!sendPressurePacket(currentPressure)) {
+            Serial.println("Error sending pressure packet..");
+        }
+    
+    if ((mainLoopCounter % (MAIN_LOOP_FREQ / HEARTBEAT_FREQ)) / 10 == 0) 
+        analogWrite(LED_LOWBAT, !batteryLow);
+    else
+        analogWrite(LED_LOWBAT, batteryLow);
+    
+    // if there is time left over in the after everything else is done...
+    // it will wait here until the preallocated loop time elapses
+    while (wait); 
+    }
+
 }

@@ -1,5 +1,5 @@
 #include "timer_init.h"
-
+extern volatile bool wait;
 // 100Hz timing loop
 
 // Use timer counter 3
@@ -10,10 +10,8 @@ void TC3_Handler() {
 }
 
 // timer callback 
-volatile int val = 0;
 void TimerCallback0() {
-    analogWrite(A3, val);
-    val ^= 255;
+    wait = 0;
 }
 
 // 16-bit timer on TC3

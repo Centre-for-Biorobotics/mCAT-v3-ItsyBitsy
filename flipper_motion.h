@@ -14,13 +14,13 @@ class FlipperMotion {
 
     public:
         float frequency;
-        int zero_direction;
-        int calibrated_zero;
-        int reversed, reversed_sense;
+        int zeroDirection;
+        int calibratedZero;
+        int reversed, reversedSense;
         int amplitude;
-        float phase_offset;
-        int servo_position;
-        void initialize(byte motor_num);
+        float phaseOffset;
+        int servoPosition;
+        void initialize(byte motorNum);
         void update();
         void stop();
 };

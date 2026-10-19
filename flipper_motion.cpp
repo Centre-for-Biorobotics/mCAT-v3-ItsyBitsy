@@ -23,19 +23,19 @@ void FlipperMotion::stop() {
     }
 }
 
-void FlipperMotion::initialize(byte motor_num) {
+void FlipperMotion::initialize(byte motorNum) {
 
     // Turn on 6V motor power
     pinMode(7, OUTPUT);
     digitalWrite(7, HIGH);
 
     frequency = 0;
-    zero_direction = 0;
-    calibrated_zero = calibrated_zeros[motor_num];
-    reversed = reversed_rotation[motor_num];
-    reversed_sense = reversed_sensing[motor_num];
+    zeroDirection = 0;
+    calibratedZero = calibrated_zeros[motorNum];
+    reversed = reversed_rotation[motorNum];
+    reversedSense = reversed_sensing[motorNum];
     amplitude = 0;
-    phase_offset = 0;
+    phaseOffset = 0;
 
     
     // 1. Initialize Serial2 directly at 1,000,000 Baud
@@ -67,8 +67,8 @@ void FlipperMotion::initialize(byte motor_num) {
     #ifdef SIMULATION
         servo_position = 0;
     #else
-        servo_position = reversed_sense * servo_position;
-        Serial.println(motor_num);
+        servoPosition = reversedSense * servoPosition;
+        Serial.println(motorNum);
         Serial.print(": ");
         Serial.println(feedback.position_tick);
     #endif
@@ -82,23 +82,23 @@ void FlipperMotion::initialize(byte motor_num) {
 void FlipperMotion::update() {
     #ifndef SIMULATION
     // Non-simulated operation will use the feedback.singleRead() method to get current servo_position feedback
-    servo_position = reversed_sense*feedback.position_tick;
+    servoPosition = reversedSense*feedback.position_tick;
     #endif
 
     // The below calculates the desired position for each motor (for the shortest path to achieve it, to avoid performing unnecessary turns)
 
     // calculates generalized angular position based on amplitude, frequency and phase_offset
     float temp_time = fmod( millis()/1000.0 , 1.0/frequency );
-    float gen_xt = (amplitude/2) * sin(2*PI*frequency*temp_time + phase_offset*RADIANS_PER_TICK);
+    float gen_xt = (amplitude/2) * sin(2*PI*frequency*temp_time + phaseOffset*RADIANS_PER_TICK);
 
     // calculates the individual motor's desired_position given gen_xt, zero_direction and calibrated_zeros,
     // using the reversed_rotation matrix to correctly orient all motors
-    int desired_position = reversed*(zero_direction + gen_xt) - calibrated_zero;
+    int desired_position = reversed*(zeroDirection + gen_xt) - calibratedZero;
 
     desired_position %= 1024; // to avoid extra turns of the actuator
 
     // calculate shortest_path as the shortest distance between desired_position and servo_position.
-    int shortest_path = (desired_position - servo_position) % 1024;
+    int shortest_path = (desired_position - servoPosition) % 1024;
 
     // shortest path is always in the -512...511 range. ensures correct direction of rotation
     // avoid multiple turns of the motor

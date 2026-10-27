@@ -171,5 +171,60 @@ void loop() {
     // it will wait here until the preallocated loop time elapses
     while (wait); 
     }
+}
+// serial communication
 
+#define HEADER            "sync"
+#define HEADER_LEN        4    
+#define END_MARKER        '\n'
+
+#define MOTOR_COUNT       4
+#define VALUES_PER_MOTOR  2   // A and zd
+#define BYTES_PER_VALUE   2   // int16
+
+#define PAYLOAD_LEN         (MOTOR_COUNT * VALUES_PER_MOTOR * BYTES_PER_VALUE)
+#define SERIAL_MSG_LENGTH   (HEADER_LEN + PAYLOAD_LEN + 1)                     // "sync" 4byte + des_pose 3*4byte + "\n" 1byte
+
+uint8_t serial_buffer[SERIAL_MSG_LENGTH];
+uint8_t buffer_index = 0;
+
+void serialEvent() {
+
+  while (Serial.available()) {
+    uint8_t byte_in = Serial.read();
+
+    // check for header string "sync"
+    if (buffer_index < HEADER_LEN) {
+      if (byte_in == HEADER[buffer_index]) {
+        serial_buffer[buffer_index++] = byte_in;
+      }
+      else {
+        buffer_index = 0;
+      }
+      continue;
+    }
+
+    // store the remaining bytes
+    serial_buffer[buffer_index++] = byte_in;
+
+    // read the desired pose values
+    if (buffer_index == SERIAL_MSG_LENGTH) {
+      // find the end marker
+      if (serial_buffer[SERIAL_MSG_LENGTH - 1] == END_MARKER) {
+        commsOkFlag = 150;    // reset this flag every time there's a valid message from ros
+
+        // des_x = serial_buffer[messagestart % SERIAL_BUFFER_LENGTH];
+        // des_z = serial_buffer[(messagestart + 1) % SERIAL_BUFFER_LENGTH];
+        // des_yaw = serial_buffer[(messagestart + 2) % SERIAL_BUFFER_LENGTH];
+        uint8_t *p = serial_buffer + HEADER_LEN;
+
+        for (int i = 0; i < 4; i++) {
+            motorAmp[i] = (int16_t)(p[0] | (p[1] << 8)) / 100.0f;
+            motorZd[i] = (int16_t)(p[2] | (p[3] << 8)) / 100.0f;
+            p += 4;
+        }
+      }
+      buffer_index = 0;
+    }
+  }
 }

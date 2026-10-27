@@ -51,19 +51,17 @@ void FlipperMotion::initialize(byte motorNum) {
 
     delay(200);
 
-    // Force Position Mode and Enable Torque for all 4 servos
-    for (uint8_t i = 0; i < NUM_OF_MOTORS; i++) {
-        uint8_t id = SERVO_IDS[i];
+    // Force Position Mode and Enable Torque for servos
 
-        servo.writeByte(id, STS3032::REG_LOCK, 0); 
-        delay(10);
-        servo.setMode(id, STS3032::MODE_POSITION);
-        delay(10);
-        servo.writeByte(id, STS3032::REG_LOCK, 1); 
-        delay(10);
-        servo.torqueOn(id); 
-        delay(10);
-    }
+    servo.writeByte(motorNum, STS3032::REG_LOCK, 0); 
+    delay(10);
+    servo.setMode(motorNum, STS3032::MODE_POSITION);
+    delay(10);
+    servo.writeByte(motorNum, STS3032::REG_LOCK, 1); 
+    delay(10);
+    servo.torqueOn(motorNum); 
+    delay(10);
+    
     #ifdef SIMULATION
         servo_position = 0;
     #else

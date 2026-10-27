@@ -9,8 +9,6 @@
 
 FlipperMotion motor[NUM_OF_MOTORS];
 
-MS5837 pressureSensor;
-
 volatile bool ledState = LOW;
 volatile bool wait = 0;
 int mainLoopCounter = 0;
@@ -24,6 +22,37 @@ int8_t depthCm = 0;
 
 float motorAmp[4];
 float motorZd[4];
+
+#define OUT_BUFFER_LENGTH 28  
+byte data_out_buffer[OUT_BUFFER_LENGTH];
+
+void packageOutBuffer() {
+  int idx = 0;
+
+  pressureData pressure = getPressureData();
+  // pressure data
+  memcpy(&data_out_buffer[idx], &pressure.pressure, 4); idx += 4;
+
+  imuData imu = getImuData();
+
+  memcpy(&data_out_buffer[idx], &imu.accelX, 4); idx += 4;
+  memcpy(&data_out_buffer[idx], &imu.accelY, 4); idx += 4;
+  memcpy(&data_out_buffer[idx], &imu.accelZ, 4); idx += 4;
+
+  // Gyroscope data
+  memcpy(&data_out_buffer[idx], &imu.gyroX, 4); idx += 4;
+  memcpy(&data_out_buffer[idx], &imu.gyroY, 4); idx += 4;
+  memcpy(&data_out_buffer[idx], &imu.gyroZ, 4); idx += 4;
+
+}
+
+void sendDataToROS() {
+    
+  packageOutBuffer();
+  Serial.print("sync"); // 4-byte sync header
+  Serial.write(data_out_buffer, OUT_BUFFER_LENGTH); // binary data
+  Serial.print("cnys"); // 4-byte sync tail (optional but useful for delimiting packets)
+}
 
 void initMotorValues() {
     // give kinematic values to the motors. Will work with simulation and real robot.
@@ -152,16 +181,9 @@ void loop() {
     }
 
     if (mainLoopCounter % (MAIN_LOOP_FREQ / ROS_PUBLISH_FREQ) == 0) {
-        imuData currentImu = getImuData();
-        pressureData currentPressure = getPressureData();
-        handleSpiCom();
-        if (!sendImuPacket(currentImu)) {
-            Serial.println("Error sending IMU packet..");
-        }
-        if (!sendPressurePacket(currentPressure)) {
-            Serial.println("Error sending pressure packet..");
-        }
-    
+        sendDataToROS();
+    }
+
     if ((mainLoopCounter % (MAIN_LOOP_FREQ / HEARTBEAT_FREQ)) / 10 == 0) 
         analogWrite(LED_LOWBAT, !batteryLow);
     else
@@ -171,7 +193,7 @@ void loop() {
     // it will wait here until the preallocated loop time elapses
     while (wait); 
     }
-}
+
 // serial communication
 
 #define HEADER            "sync"

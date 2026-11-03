@@ -28,7 +28,7 @@
 
   #define MAX_SERVO_SPEED           40 
   #define MOTOR_POWER_EN            A3
-  #define RADIANS_PER_TICK          0.006135923f// 2pi/1024 motor encoder conversion units
+  #define RADIANS_PER_TICK          0.001533980f// 2pi/4096 motor encoder conversion units
 
   
   const int reversed_rotation[NUM_OF_MOTORS] = {1, 1, -1, -1};    // invert positive rotation direction for left motors (2,3)
@@ -41,7 +41,7 @@
   // FRONT_LEFT   3
   //const byte hbridge_i2c_addresses[NUM_OF_MOTORS] = {0x61, 0x60, 0x64, 0x63};
   //const byte feedback_chipselect_pins[NUM_OF_MOTORS] = {7, 10, 9, 8};
-  
+  const int SERVO_IDS[NUM_OF_MOTORS] = {1, 2, 3, 4};
   // battery measurement settings
   #define BATTERY A5
   #define LED_LOWBAT A3
@@ -60,8 +60,8 @@
   #endif // ROBOT_NUM == ?
   
   // // loop & sampling timings
-  #define MAIN_LOOP_FREQ            5         // Hz
-  #define MOTOR_LOOP_FREQ           10          // Hz
+  #define MAIN_LOOP_FREQ            100         // Hz
+  #define MOTOR_LOOP_FREQ           100          // Hz
   #define ROS_PUBLISH_FREQ          50          // Hz
   #define HEARTBEAT_FREQ            1           // Hz
   #define PRESSURE_READ_FREQ        10          // Hz

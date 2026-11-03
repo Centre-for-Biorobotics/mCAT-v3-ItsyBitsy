@@ -10,18 +10,18 @@
 class FlipperMotion {
     STS3032 servo;
     STS3032::Feedback feedback;
-    void move(int movement);
+    void move(int movement, byte motorNum);
 
     public:
         float frequency;
-        int zeroDirection;
+        float zeroDirection;
         int calibratedZero;
         int reversed, reversedSense;
-        int amplitude;
+        float amplitude;
         float phaseOffset;
         int servoPosition;
         void initialize(byte motorNum);
-        void update();
+        void update(byte motorNum);
         void stop();
 };
 

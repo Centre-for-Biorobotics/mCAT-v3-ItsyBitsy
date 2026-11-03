@@ -49,9 +49,9 @@ void packageOutBuffer() {
 void sendDataToROS() {
     
   packageOutBuffer();
-  Serial.print("sync"); // 4-byte sync header
+  //Serial.print("sync"); // 4-byte sync header
   Serial.write(data_out_buffer, OUT_BUFFER_LENGTH); // binary data
-  Serial.print("cnys"); // 4-byte sync tail (optional but useful for delimiting packets)
+  //Serial.println("cnys"); // 4-byte sync tail (optional but useful for delimiting packets)
 }
 
 void initMotorValues() {
@@ -79,7 +79,7 @@ void updateFlippers() {
     }
 
     for (int motorNum = 0; motorNum < NUM_OF_MOTORS; motorNum++) {
-        motor[motorNum].update();
+        motor[motorNum].update(motorNum);
     }
 }
 
@@ -121,7 +121,7 @@ void setup() {
     initLoopTiming();
   
     pinMode(LED_LOWBAT, OUTPUT);
-  
+    
     Serial.begin(SERIAL_SPEED_USB);
 
     Serial.println("Initializing motors..");
@@ -136,17 +136,18 @@ void setup() {
     Serial.println("Initializing IMU..");
     imuInit();
     Serial.println("IMU initialized");
-
+    
     Serial.println("Initializing pressure sensor..");
     pressureInit();
     Serial.println("Pressure sensor initialized");
+    
 
 }
 
 void loop() {
-
+    
     wait = 1;
-
+    
     mainLoopCounter++;
 
     commsOkFlag -= 1;
@@ -158,7 +159,7 @@ void loop() {
         // these will run every 10 times the main_loop_counter gets updated, ie every 100msec
         // navigate(des_x, des_z, des_yaw);
         // navigate();
-        updateFlippers();    
+        updateFlippers();
     }
 
     if (mainLoopCounter % (MAIN_LOOP_FREQ / BATTERY_READ_FREQ) == 0) {
@@ -182,6 +183,7 @@ void loop() {
 
     if (mainLoopCounter % (MAIN_LOOP_FREQ / ROS_PUBLISH_FREQ) == 0) {
         sendDataToROS();
+        
     }
 
     if ((mainLoopCounter % (MAIN_LOOP_FREQ / HEARTBEAT_FREQ)) / 10 == 0) 
@@ -190,8 +192,11 @@ void loop() {
         analogWrite(LED_LOWBAT, batteryLow);
     
     // if there is time left over in the after everything else is done...
+    
     // it will wait here until the preallocated loop time elapses
+    serialEvent();
     while (wait); 
+    
     }
 
 // serial communication

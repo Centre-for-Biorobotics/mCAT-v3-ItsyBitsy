@@ -2,9 +2,10 @@
 #define PID_P 1.0
 #define PID_I 0.0
 #define PID_D 0.0
-#define MAX_SPEED 0
+#define SERVO_SPEED   4000   // ticks/s, must exceed the sine's peak velocity (~2660 at 1 rad, 1.3 Hz)
+#define SERVO_MIN     0
+#define SERVO_MAX     4095
 
-const uint8_t SERVO_IDS[] = {1, 2, 3, 4};
 Uart Serial2(&sercom1, 10, 11, SERCOM_RX_PAD_2, UART_TX_PAD_0);
 
 void SERCOM1_Handler() {
@@ -47,26 +48,27 @@ void FlipperMotion::initialize(byte motorNum) {
 
     // 3. Attach Serial2 as Stream
     servo.begin(static_cast<Stream&>(Serial2));
-    servo.setTimeout(50); 
+    //servo.setTimeout(50); 
 
     delay(200);
 
     // Force Position Mode and Enable Torque for servos
 
-    servo.writeByte(motorNum, STS3032::REG_LOCK, 0); 
+    servo.writeByte(SERVO_IDS[motorNum], STS3032::REG_LOCK, 0); 
     delay(10);
-    servo.setMode(motorNum, STS3032::MODE_POSITION);
+    servo.setMode(SERVO_IDS[motorNum], STS3032::MODE_POSITION);
     delay(10);
-    servo.writeByte(motorNum, STS3032::REG_LOCK, 1); 
+    servo.writeByte(SERVO_IDS[motorNum], STS3032::REG_LOCK, 1); 
     delay(10);
-    servo.torqueOn(motorNum); 
+    servo.torqueOn(SERVO_IDS[motorNum]); 
     delay(10);
     
     #ifdef SIMULATION
         servo_position = 0;
     #else
-        servoPosition = reversedSense * servoPosition;
-        Serial.println(motorNum);
+        
+        servoPosition = reversedSense * servo.readPosition(SERVO_IDS[motorNum]);
+        Serial.println();
         Serial.print(": ");
         Serial.println(feedback.position_tick);
     #endif
@@ -77,46 +79,40 @@ void FlipperMotion::initialize(byte motorNum) {
 
 }
 
-void FlipperMotion::update() {
-    #ifndef SIMULATION
-    // Non-simulated operation will use the feedback.singleRead() method to get current servo_position feedback
-    servoPosition = reversedSense*feedback.position_tick;
-    #endif
+void FlipperMotion::update(byte motorNum) {
+    // per-motor state, so flipper_motion.h doesn't need to change
+    static float    phase[NUM_OF_MOTORS] = {0};
+    static uint32_t lastMs[NUM_OF_MOTORS] = {0};
 
-    // The below calculates the desired position for each motor (for the shortest path to achieve it, to avoid performing unnecessary turns)
+    uint32_t now = millis();
+    if (lastMs[motorNum] == 0) lastMs[motorNum] = now;
+    float dt = (now - lastMs[motorNum]) / 1000.0f;
+    lastMs[motorNum] = now;
 
-    // calculates generalized angular position based on amplitude, frequency and phase_offset
-    float temp_time = fmod( millis()/1000.0 , 1.0/frequency );
-    float gen_xt = (amplitude/2) * sin(2*PI*frequency*temp_time + phaseOffset*RADIANS_PER_TICK);
+    // phase accumulator: continuous even if frequency changes
+    phase[motorNum] = fmodf(phase[motorNum] + 2.0f * PI * frequency * dt, 2.0f * PI);
 
-    // calculates the individual motor's desired_position given gen_xt, zero_direction and calibrated_zeros,
-    // using the reversed_rotation matrix to correctly orient all motors
-    int desired_position = reversed*(zeroDirection + gen_xt) - calibratedZero;
+    float gen_xt = (amplitude / 2.0f) * sinf(phase[motorNum] + phaseOffset * RADIANS_PER_TICK);
 
-    desired_position %= 1024; // to avoid extra turns of the actuator
+    // same formula as before, but with NO modulo on the oscillating part
+    float center = reversed * zeroDirection - calibratedZero;
 
-    // calculate shortest_path as the shortest distance between desired_position and servo_position.
-    int shortest_path = (desired_position - servoPosition) % 1024;
+    // put only the CENTER into 0..4095 (whole revolutions only), then add the sweep on top
+    center = fmodf(center, 4096.0f);
+    if (center < 0) center += 4096.0f;
 
-    // shortest path is always in the -512...511 range. ensures correct direction of rotation
-    // avoid multiple turns of the motor
-    while (shortest_path > 511)
-        shortest_path -= 1024;
-    while (shortest_path < -512)
-        shortest_path += 1024;
+    int target = (int)(center + reversed * gen_xt);
+
+    // clamp instead of wrapping: the servo never takes the long way round
+    target = constrain(target, SERVO_MIN, SERVO_MAX);
 
     #ifdef SIMULATION
-        servo_position = desired_position;  // current servo position feedback is set equal to desired position
+        servoPosition = target;
     #else
-        move(shortest_path);                // this moves the motors
+        move(target, motorNum);
     #endif
 }
 
-void FlipperMotion::move(int movement) {
-    for (uint8_t i = 0; i < NUM_OF_MOTORS; i++) {
-        uint8_t id = SERVO_IDS[i];
-        movement = min(movement, MAX_SERVO_SPEED);
-        movement = max(movement, -MAX_SERVO_SPEED);
-        servo.setPositionSpeed(id, movement, 750); //?????
-    }
+void FlipperMotion::move(int target, byte motorNum) {
+    servo.setPositionSpeed(SERVO_IDS[motorNum], target, 0, 254);
 }

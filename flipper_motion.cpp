@@ -80,7 +80,7 @@ void FlipperMotion::initialize(byte motorNum) {
 }
 
 void FlipperMotion::update(byte motorNum) {
-    // per-motor state, so flipper_motion.h doesn't need to change
+    
     static float    phase[NUM_OF_MOTORS] = {0};
     static uint32_t lastMs[NUM_OF_MOTORS] = {0};
 

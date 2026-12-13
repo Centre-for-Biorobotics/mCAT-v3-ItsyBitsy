@@ -31,7 +31,7 @@
   #define RADIANS_PER_TICK          0.001533980f// 2pi/4096 motor encoder conversion units
 
   
-  const int reversed_rotation[NUM_OF_MOTORS] = {1, 1, -1, -1};    // invert positive rotation direction for left motors (3,4)
+  const int reversed_rotation[NUM_OF_MOTORS] = {-1, -1, 1, 1};    // invert positive rotation direction for left motors (3,4)
   const int reversed_sensing[NUM_OF_MOTORS] = { -1, -1, -1, -1};
 
   // motors mapping:

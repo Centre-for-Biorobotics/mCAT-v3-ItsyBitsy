@@ -9,10 +9,8 @@ bmi2_sens_config config; // configuration struct for BMI270
 
 void imuInit() {
     Wire.begin();
-    while(imu.beginI2C(imuAddress, Wire) != BMI2_OK) {
-        delay(1000);
-    }
-
+    imu.beginI2C(imuAddress, Wire);
+    imu.beginI2C(0x69, Wire);
     // configuring accelerometer and gyroscope
     config.type = BMI2_ACCEL;
     imu.getConfig(&config);

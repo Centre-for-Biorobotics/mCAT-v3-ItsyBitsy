@@ -166,7 +166,7 @@ void loop() {
         checkBattery();
     }
 
-    /*if (mainLoopCounter % (MAIN_LOOP_FREQ / PRESSURE_READ_FREQ) == 0) {
+    if (mainLoopCounter % (MAIN_LOOP_FREQ / PRESSURE_READ_FREQ) == 0) {
         pressureData currentPressure = getPressureData();
         int staticOffset = -0.103; // static offset in meters
         int depthM = currentPressure.depth - staticOffset; // depth in meters
@@ -180,7 +180,7 @@ void loop() {
         float pressure = currentPressure.pressure; // in mBar
         // Serial.print("Pressure: "); Serial.print(pressure, 3); Serial.println(" mBar | ");
     }
-*/
+
     if (mainLoopCounter % (MAIN_LOOP_FREQ / ROS_PUBLISH_FREQ) == 0) {
         sendDataToROS();
         

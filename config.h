@@ -35,9 +35,9 @@
   const int reversed_sensing[NUM_OF_MOTORS] = { -1, -1, -1, -1};
 
   // motors mapping:
-  // FRONT_RIGHT  0
-  // REAR_RIGHT   1
-  // REAR_LEFT    2
+  // FRONT_LEFT  0
+  // REAR_LEFT   1
+  // FRONT_RIGHT 
   // FRONT_LEFT   3
   //const byte hbridge_i2c_addresses[NUM_OF_MOTORS] = {0x61, 0x60, 0x64, 0x63};
   //const byte feedback_chipselect_pins[NUM_OF_MOTORS] = {7, 10, 9, 8};
@@ -54,7 +54,7 @@
     
     // #define PRESSURE_SLOPE 0.106145
     // #define PRESSURE_OFFSET 12492.1
-    const int calibrated_zeros[NUM_OF_MOTORS] = {188, 161, 726, 356};
+    const int calibrated_zeros[NUM_OF_MOTORS] = {752, 644, 2904, 1424};
   #else
     #error "Robot number out of range. Check config.h"
   #endif // ROBOT_NUM == ?
